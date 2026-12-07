@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import logging
-import math
 import wave
+from dataclasses import dataclass
 
 from wyoming.audio import AudioChunk, AudioStart, AudioStop
 from wyoming.error import Error
@@ -18,51 +19,76 @@ from .espeak import Settings, synthesize
 
 _LOGGER = logging.getLogger(__name__)
 
+# espeak-ng writes 22.05 kHz, 16-bit mono.
+SILENCE_RATE, SILENCE_WIDTH, SILENCE_CHANNELS = 22050, 2, 1
+
+
+@dataclass
+class ServerState:
+    """Shared by every connection."""
+
+    info: Info
+    voices: frozenset[str]
+    default_voice: str
+    settings: Settings
+    samples_per_chunk: int
+    max_text: int
+    # Caps how many espeak-ng processes run at once, whatever the number of clients.
+    limit: asyncio.Semaphore
+
 
 class EspeakEventHandler(AsyncEventHandler):
-    def __init__(
-        self,
-        info: Info,
-        default_voice: str,
-        settings: Settings,
-        samples_per_chunk: int,
-        *args,
-        **kwargs,
-    ) -> None:
+    def __init__(self, state: ServerState, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
-        self.info = info
-        self.default_voice = default_voice
-        self.settings = settings
-        self.samples_per_chunk = samples_per_chunk
+        self.state = state
 
     async def handle_event(self, event: Event) -> bool:
         if Describe.is_type(event.type):
-            await self.write_event(self.info.event())
+            await self.write_event(self.state.info.event())
             return True
 
         if not Synthesize.is_type(event.type):
             return True
 
         request = Synthesize.from_event(event)
-        voice = (request.voice.name if request.voice and request.voice.name else None) or self.default_voice
-        text = " ".join(request.text.strip().splitlines())
+        voice = self._voice(request)
+        text = " ".join((request.text or "").split())
+        if len(text) > self.state.max_text:
+            _LOGGER.warning("Text is %d characters; speaking the first %d", len(text), self.state.max_text)
+            text = text[: self.state.max_text]
         _LOGGER.debug("Synthesize voice=%s text=%r", voice, text)
 
+        if not text:
+            # Nothing to say: a valid, empty stream.
+            await self.write_event(AudioStart(rate=SILENCE_RATE, width=SILENCE_WIDTH, channels=SILENCE_CHANNELS).event())
+            await self.write_event(AudioStop().event())
+            return True
+
         try:
-            wav_bytes = await synthesize(text, voice, self.settings)
+            async with self.state.limit:
+                wav_bytes = await synthesize(text, voice, self.state.settings)
+            with wave.open(io.BytesIO(wav_bytes), "rb") as wav:
+                rate, width, channels = wav.getframerate(), wav.getsampwidth(), wav.getnchannels()
+                audio = wav.readframes(wav.getnframes())
         except Exception as err:  # noqa: BLE001 - report any failure to the client
-            _LOGGER.exception("Synthesis failed")
+            _LOGGER.error("Synthesis failed: %s", err)
             await self.write_event(Error(text=str(err), code=err.__class__.__name__).event())
             return True
 
-        with wave.open(io.BytesIO(wav_bytes), "rb") as wav:
-            rate, width, channels = wav.getframerate(), wav.getsampwidth(), wav.getnchannels()
-            audio = wav.readframes(wav.getnframes())
-
         await self.write_event(AudioStart(rate=rate, width=width, channels=channels).event())
-        chunk_bytes = width * channels * self.samples_per_chunk
-        for i in range(math.ceil(len(audio) / chunk_bytes)):
-            chunk = audio[i * chunk_bytes : (i + 1) * chunk_bytes]
+        step = width * channels * self.state.samples_per_chunk
+        for offset in range(0, len(audio), step):
+            chunk = audio[offset : offset + step]
             await self.write_event(AudioChunk(audio=chunk, rate=rate, width=width, channels=channels).event())
         await self.write_event(AudioStop().event())
         return True
+
+    def _voice(self, request: Synthesize) -> str:
+        """The requested voice if it's one we advertise, else the default."""
+        name = request.voice.name if request.voice and request.voice.name else None
+        if name is None:
+            return self.state.default_voice
+        if name not in self.state.voices:
+            _LOGGER.warning("Unknown voice %r; using %s", name, self.state.default_voice)
+            return self.state.default_voice
+        return name

@@ -46,15 +46,27 @@ data:
 | `amplitude` | 100 | 0–200 |
 | `word_gap` | 0 | Extra pause between words, in 10 ms units |
 
+## Limits and safety
+
+- Only voices the server advertises (plus the configured default) are ever passed to eSpeak NG. Requests for anything else use the default voice.
+- Text is passed to eSpeak NG as an argument, never through a shell, and after `--`, so it can't be read as an option.
+- Text is capped at 2,000 characters, at most two phrases are synthesized at once, and a phrase taking over 30 seconds is stopped.
+- In Home Assistant the port isn't published on the host. Home Assistant reaches the server over its internal network.
+
 ## Without Home Assistant
 
 ```
+apt install espeak-ng               # or: apk add espeak-ng
 pip install wyoming                 # add [zeroconf] to use --zeroconf
-apt install espeak-ng
-python -m wyoming_espeak --uri tcp://0.0.0.0:10205   # run from espeak/
+cd espeak
+python -m wyoming_espeak --uri tcp://0.0.0.0:10205 --language en-us
 ```
 
-Port 10205 avoids Piper's 10200.
+Run `python -m wyoming_espeak --help` for every option (`--voice`, `--speed`, `--pitch`, `--max-text`, `--max-concurrent`, …). Port 10205 avoids Piper's 10200.
+
+## Development
+
+The app lives in `espeak/`: `config.yaml` and `Dockerfile` for Home Assistant, `wyoming_espeak/` for the server. Keep the version in `config.yaml`, `wyoming_espeak/__init__.py` and `CHANGELOG.md` in step. CI lints the app config, the Python (ruff), the startup scripts (shellcheck) and the Dockerfile (hadolint).
 
 ## License
 

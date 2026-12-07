@@ -1,14 +1,17 @@
 name: eSpeak
-version: 0.2.0
+version: 0.3.0
 slug: espeak
 description: "Text-to-speech with eSpeak NG: the classic 80s/90s computer voice"
 url: https://github.com/codahq/wyoming-espeak
+stage: experimental
 arch:
   - amd64
   - aarch64
 init: false
 discovery:
   - wyoming
+# The Supervisor restarts the app if the server stops answering.
+watchdog: tcp://[HOST]:[PORT:10205]
 options:
   voice: en-us+klatt5
   languages:
@@ -27,6 +30,7 @@ schema:
   amplitude: int(0,200)
   word_gap: int(0,100)
   debug_logging: bool
+# Not published on the host; Home Assistant reaches it over the internal network.
 ports:
   10205/tcp: null
 homeassistant: 2023.8.0

@@ -1,0 +1,28 @@
+configuration:
+  voice:
+    name: Default voice
+    description: >-
+      Used when a request doesn't name a voice. <language>[+<variant>], e.g. en-us+klatt5.
+      Requests for voices the server doesn't offer fall back to this one.
+  languages:
+    name: Languages
+    description: >-
+      Languages to offer, each with all of its variants (e.g. en-us, en-gb). Leave empty to
+      offer every language, which is thousands of voices.
+  speed:
+    name: Speed
+    description: Words per minute (80-500).
+  pitch:
+    name: Pitch
+    description: Base pitch (0-99).
+  amplitude:
+    name: Amplitude
+    description: Volume of the generated audio (0-200).
+  word_gap:
+    name: Word gap
+    description: Extra pause between words, in 10 ms steps.
+  debug_logging:
+    name: Debug logging
+    description: Log each request, including the text spoken.
+network:
+  10205/tcp: Wyoming protocol (only needed by clients outside Home Assistant)

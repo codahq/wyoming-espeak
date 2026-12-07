@@ -1,0 +1,4 @@
+# Packages come from the pinned Alpine base release; pinning each one breaks every base bump.
+ignored:
+  - DL3018  # pin versions in apk add
+  - DL3013  # pin versions in pip install (wyoming is range-pinned)

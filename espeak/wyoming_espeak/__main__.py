@@ -13,7 +13,7 @@ from wyoming.server import AsyncServer, AsyncTcpServer
 
 from . import __version__
 from .espeak import Settings, list_languages, list_variants
-from .handler import EspeakEventHandler
+from .handler import EspeakEventHandler, ServerState
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -79,6 +79,8 @@ async def main() -> None:
     parser.add_argument("--amplitude", type=int, default=100, help="Volume (0-200)")
     parser.add_argument("--word-gap", type=int, default=0, help="Extra pause between words, 10 ms units")
     parser.add_argument("--samples-per-chunk", type=int, default=1024)
+    parser.add_argument("--max-concurrent", type=int, default=2, help="espeak-ng processes allowed at once")
+    parser.add_argument("--max-text", type=int, default=2000, help="Longest text spoken, in characters")
     parser.add_argument("--zeroconf", nargs="?", const="espeak", help="Announce over zeroconf (optional name)")
     parser.add_argument("--debug", action="store_true")
     parser.add_argument("--version", action="version", version=__version__)
@@ -87,6 +89,20 @@ async def main() -> None:
     logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO)
     settings = Settings(speed=args.speed, pitch=args.pitch, amplitude=args.amplitude, word_gap=args.word_gap)
     info = await build_info(args.language)
+    # Only advertised voices (and the configured default) are ever passed to espeak-ng.
+    advertised = frozenset(v.name for program in info.tts for v in program.voices)
+    if args.voice not in advertised:
+        _LOGGER.warning("Default voice %s isn't in the advertised list; check --voice and --language", args.voice)
+    voices = advertised | {args.voice}
+    state = ServerState(
+        info=info,
+        voices=voices,
+        default_voice=args.voice,
+        settings=settings,
+        samples_per_chunk=args.samples_per_chunk,
+        max_text=args.max_text,
+        limit=asyncio.Semaphore(max(1, args.max_concurrent)),
+    )
 
     server = AsyncServer.from_uri(args.uri)
     if args.zeroconf:
@@ -97,9 +113,7 @@ async def main() -> None:
         await HomeAssistantZeroconf(name=args.zeroconf, port=server.port, host=server.host).register_server()
 
     _LOGGER.info("Ready (default voice %s)", args.voice)
-    task = asyncio.create_task(
-        server.run(partial(EspeakEventHandler, info, args.voice, settings, args.samples_per_chunk))
-    )
+    task = asyncio.create_task(server.run(partial(EspeakEventHandler, state)))
     loop = asyncio.get_running_loop()
     loop.add_signal_handler(signal.SIGINT, task.cancel)
     loop.add_signal_handler(signal.SIGTERM, task.cancel)

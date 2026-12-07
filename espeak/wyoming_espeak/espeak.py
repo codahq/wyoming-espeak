@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import os
 import re
@@ -12,6 +13,9 @@ from dataclasses import dataclass
 _LOGGER = logging.getLogger(__name__)
 
 ESPEAK = os.environ.get("ESPEAK_NG", "espeak-ng")
+
+# Longest synthesis allowed before espeak-ng is killed.
+TIMEOUT = 30.0
 
 
 @dataclass(frozen=True)
@@ -25,12 +29,18 @@ class Settings:
 
 
 async def _run(*args: str) -> str:
+    """Run espeak-ng (no shell) and return its stdout; killed after TIMEOUT seconds."""
     proc = await asyncio.create_subprocess_exec(
         ESPEAK, *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
     )
-    out, err = await proc.communicate()
+    try:
+        out, err = await asyncio.wait_for(proc.communicate(), TIMEOUT)
+    except asyncio.TimeoutError:
+        proc.kill()
+        await proc.wait()
+        raise RuntimeError(f"espeak-ng took longer than {TIMEOUT:.0f} s") from None
     if proc.returncode != 0:
-        raise RuntimeError(f"espeak-ng {' '.join(args)} failed: {err.decode(errors='replace').strip()}")
+        raise RuntimeError(f"espeak-ng failed: {err.decode(errors='replace').strip()}")
     return out.decode(errors="replace")
 
 
@@ -47,18 +57,22 @@ async def list_languages() -> list[tuple[str, str]]:
 
 
 async def list_variants() -> list[str]:
-    """Variant names (klatt3, m1, whisper, ...) usable as `<language>+<variant>`."""
+    """Variant names (klatt5, m1, whisper, ...) usable as `<language>+<variant>`."""
     text = await _run("--voices=variant")
-    variants = []
+    variants = set()
     for line in text.splitlines()[1:]:
         match = re.search(r"!v/(\S+)", line)
         if match:
-            variants.append(match.group(1))
-    return sorted(set(variants))
+            variants.add(match.group(1))
+    return sorted(variants)
 
 
 async def synthesize(text: str, voice: str, settings: Settings) -> bytes:
-    """WAV bytes for `text`, spoken by `voice` (e.g. en-us+klatt3)."""
+    """WAV bytes for `text`, spoken by `voice` (e.g. en-us+klatt5).
+
+    `voice` must come from the advertised voice list (the caller checks), and the text is
+    passed after `--`, so neither can be read as an espeak-ng option.
+    """
     fd, path = tempfile.mkstemp(suffix=".wav")
     os.close(fd)
     try:
@@ -74,7 +88,5 @@ async def synthesize(text: str, voice: str, settings: Settings) -> bytes:
         with open(path, "rb") as wav:
             return wav.read()
     finally:
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
