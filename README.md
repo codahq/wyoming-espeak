@@ -35,6 +35,8 @@ data:
     voice: en-us+klatt5
 ```
 
+Set the volume per call with `speaker: amplitude=N` (0–200), for example `amplitude=30` for a quieter `klatt6` at night. Home Assistant only passes `voice` and `speaker` on to Wyoming servers, so the amplitude goes in `speaker`. Media source URLs take it too: `media-source://tts/tts.espeak?message=Hello&voice=en-us%2Bklatt6&speaker=amplitude%3D30`.
+
 ## Options
 
 | Option | Default | |

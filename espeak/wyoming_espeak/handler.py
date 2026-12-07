@@ -6,7 +6,7 @@ import asyncio
 import io
 import logging
 import wave
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from wyoming.audio import AudioChunk, AudioStart, AudioStop
 from wyoming.error import Error
@@ -56,7 +56,8 @@ class EspeakEventHandler(AsyncEventHandler):
         if len(text) > self.state.max_text:
             _LOGGER.warning("Text is %d characters; speaking the first %d", len(text), self.state.max_text)
             text = text[: self.state.max_text]
-        _LOGGER.debug("Synthesize voice=%s text=%r", voice, text)
+        settings = self._settings(request)
+        _LOGGER.debug("Synthesize voice=%s amplitude=%d text=%r", voice, settings.amplitude, text)
 
         if not text:
             # Nothing to say: a valid, empty stream.
@@ -68,7 +69,7 @@ class EspeakEventHandler(AsyncEventHandler):
 
         try:
             async with self.state.limit:
-                wav_bytes = await synthesize(text, voice, self.state.settings)
+                wav_bytes = await synthesize(text, voice, settings)
             with wave.open(io.BytesIO(wav_bytes), "rb") as wav:
                 rate, width, channels = wav.getframerate(), wav.getsampwidth(), wav.getnchannels()
                 audio = wav.readframes(wav.getnframes())
@@ -94,3 +95,18 @@ class EspeakEventHandler(AsyncEventHandler):
             _LOGGER.warning("Unknown voice %r; using %s", name, self.state.default_voice)
             return self.state.default_voice
         return name
+
+    def _settings(self, request: Synthesize) -> Settings:
+        """The app's settings, with the amplitude overridden by a `speaker` of `amplitude=N`.
+
+        Home Assistant passes only `voice` and `speaker` through to Wyoming, so per-request
+        settings ride in `speaker`.
+        """
+        speaker = request.voice.speaker if request.voice and request.voice.speaker else None
+        if speaker is None:
+            return self.state.settings
+        key, _, value = speaker.partition("=")
+        if key.strip().lower() != "amplitude" or not value.strip().isdigit():
+            _LOGGER.warning("Unknown speaker %r; expected amplitude=0-200", speaker)
+            return self.state.settings
+        return replace(self.state.settings, amplitude=min(int(value), 200))

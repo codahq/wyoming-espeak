@@ -1,5 +1,5 @@
 name: eSpeak
-version: 0.3.0
+version: 0.4.0
 slug: espeak
 description: "Text-to-speech with eSpeak NG: the classic 80s/90s computer voice"
 url: https://github.com/codahq/wyoming-espeak

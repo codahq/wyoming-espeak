@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- Per-request volume: a `speaker` of `amplitude=N` (0–200) overrides the app's amplitude for that phrase.
+
 ## 0.3.0
 
 - Only voices the server advertises (plus the configured default) are accepted; unknown voices fall back to the default.
