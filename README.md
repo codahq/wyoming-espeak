@@ -16,8 +16,9 @@ Voices are `<language>[+<variant>]`, for example:
 
 | Voice | Sound |
 |---|---|
-| `en-us+klatt3` | The default; the classic synthesized computer voice |
-| `en-us+klatt`, `+klatt2`, `+klatt4` … `+klatt6` | Other Klatt (DECtalk-style) voices |
+| `en-us+klatt5` | The default; the classic synthesized computer voice |
+| `en-us+klatt`, `+klatt2` … `+klatt4` | Other Klatt (DECtalk-style) voices |
+| `en-us+klatt6` | Soft and breathy; good for quiet hours |
 | `en-us+m1` … `+m7`, `+f1` … `+f5` | Male and female variants |
 | `en-us+whisper` | Whispered |
 
@@ -31,15 +32,15 @@ data:
   media_player_entity_id: media_player.kitchen_speaker
   message: Welcome home.
   options:
-    voice: en-us+klatt3
+    voice: en-us+klatt5
 ```
 
 ## Options
 
 | Option | Default | |
 |---|---|---|
-| `voice` | `en-us+klatt3` | Default voice |
-| `languages` | `en-us`, `en-gb` | Which languages (and their variants) to offer. Empty = every language, which is thousands of voices. |
+| `voice` | `en-us+klatt5` | Default voice |
+| `languages` | `en-us` | Which languages (and their variants) to offer, e.g. add `en-gb`. Empty = every language, which is thousands of voices. |
 | `speed` | 150 | Words per minute, 80–500 |
 | `pitch` | 50 | 0–99 |
 | `amplitude` | 100 | 0–200 |
@@ -48,7 +49,7 @@ data:
 ## Without Home Assistant
 
 ```
-pip install "wyoming[zeroconf]"
+pip install wyoming                 # add [zeroconf] to use --zeroconf
 apt install espeak-ng
 python -m wyoming_espeak --uri tcp://0.0.0.0:10205   # run from espeak/
 ```

@@ -67,7 +67,7 @@ async def build_info(languages: list[str]) -> Info:
 async def main() -> None:
     parser = argparse.ArgumentParser(prog="wyoming_espeak")
     parser.add_argument("--uri", default="tcp://0.0.0.0:10205", help="unix:// or tcp://")
-    parser.add_argument("--voice", default="en-us+klatt3", help="Default voice, <language>[+<variant>]")
+    parser.add_argument("--voice", default="en-us+klatt5", help="Default voice, <language>[+<variant>]")
     parser.add_argument(
         "--language",
         action="append",

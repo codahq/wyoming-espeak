@@ -1,22 +1,18 @@
-# Same base image as the official Piper app.
-ARG BUILD_FROM=ghcr.io/home-assistant/base-debian:trixie-2026.11.1
+# Alpine base, as recommended for Home Assistant apps. Kept as small as possible:
+# eSpeak NG, Python and the Wyoming library (pure Python, no dependencies). pip is
+# only used to install it and removed again.
+ARG BUILD_FROM=ghcr.io/home-assistant/base:3.23
 FROM ${BUILD_FROM}
 
-SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-
-# eSpeak NG plus the Wyoming protocol library, installed into the system Python.
 RUN \
-    apt-get update \
-    && apt-get install -y --no-install-recommends \
-        espeak-ng \
-        python3 \
-        python3-pip \
-    && rm -f /usr/lib/python3*/EXTERNALLY-MANAGED \
-    && pip3 install --no-cache-dir "wyoming[zeroconf]>=1.5,<2" \
-    && rm -rf /var/lib/apt/lists/*
+    apk add --no-cache espeak-ng python3 \
+    && apk add --no-cache --virtual .build py3-pip \
+    && pip3 install --no-cache-dir --break-system-packages "wyoming>=1.5,<2" \
+    && apk del .build
 
 COPY wyoming_espeak /usr/src/wyoming_espeak
-ENV PYTHONPATH=/usr/src
+ENV PYTHONPATH=/usr/src \
+    PYTHONDONTWRITEBYTECODE=1
 COPY rootfs /
 RUN chmod a+x /etc/s6-overlay/s6-rc.d/*/run
 

@@ -1,5 +1,5 @@
 name: eSpeak
-version: 0.1.0
+version: 0.2.0
 slug: espeak
 description: "Text-to-speech with eSpeak NG: the classic 80s/90s computer voice"
 url: https://github.com/codahq/wyoming-espeak
@@ -10,10 +10,9 @@ init: false
 discovery:
   - wyoming
 options:
-  voice: en-us+klatt3
+  voice: en-us+klatt5
   languages:
     - en-us
-    - en-gb
   speed: 150
   pitch: 50
   amplitude: 100

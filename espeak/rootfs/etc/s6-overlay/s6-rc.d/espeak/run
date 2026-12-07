@@ -16,7 +16,6 @@ done
 # shellcheck disable=SC2068
 exec python3 -m wyoming_espeak \
     --uri 'tcp://0.0.0.0:10205' \
-    --zeroconf \
     --voice "$(bashio::config 'voice')" \
     --speed "$(bashio::config 'speed')" \
     --pitch "$(bashio::config 'pitch')" \
