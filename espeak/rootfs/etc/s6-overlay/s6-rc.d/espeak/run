@@ -1,0 +1,24 @@
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+# ==============================================================================
+# Start the Wyoming eSpeak NG server
+# ==============================================================================
+flags=()
+
+if bashio::config.true 'debug_logging'; then
+    flags+=('--debug')
+fi
+
+for language in $(bashio::config 'languages'); do
+    flags+=('--language' "${language}")
+done
+
+# shellcheck disable=SC2068
+exec python3 -m wyoming_espeak \
+    --uri 'tcp://0.0.0.0:10205' \
+    --zeroconf \
+    --voice "$(bashio::config 'voice')" \
+    --speed "$(bashio::config 'speed')" \
+    --pitch "$(bashio::config 'pitch')" \
+    --amplitude "$(bashio::config 'amplitude')" \
+    --word-gap "$(bashio::config 'word_gap')" ${flags[@]}

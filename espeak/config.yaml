@@ -1,0 +1,33 @@
+name: eSpeak
+version: 0.1.0
+slug: espeak
+description: "Text-to-speech with eSpeak NG: the classic 80s/90s computer voice"
+url: https://github.com/codahq/wyoming-espeak
+arch:
+  - amd64
+  - aarch64
+init: false
+discovery:
+  - wyoming
+options:
+  voice: en-us+klatt3
+  languages:
+    - en-us
+    - en-gb
+  speed: 150
+  pitch: 50
+  amplitude: 100
+  word_gap: 0
+  debug_logging: false
+schema:
+  voice: str
+  languages:
+    - str
+  speed: int(80,500)
+  pitch: int(0,99)
+  amplitude: int(0,200)
+  word_gap: int(0,100)
+  debug_logging: bool
+ports:
+  10205/tcp: null
+homeassistant: 2023.8.0

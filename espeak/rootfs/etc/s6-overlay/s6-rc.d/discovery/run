@@ -1,0 +1,20 @@
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+# ==============================================================================
+# Tell Home Assistant where the Wyoming eSpeak server is
+# ==============================================================================
+declare config
+
+# Wait for the server to answer
+bash -c \
+    "until
+        echo '{ \"type\": \"describe\" }' > /dev/tcp/localhost/10205; do sleep 0.5;
+    done" > /dev/null 2>&1 || true
+
+config=$(bashio::var.json uri "tcp://$(hostname):10205")
+
+if bashio::discovery "wyoming" "${config}" > /dev/null; then
+    bashio::log.info "Sent discovery information to Home Assistant."
+else
+    bashio::log.error "Discovery message to Home Assistant failed!"
+fi
