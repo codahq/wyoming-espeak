@@ -10,8 +10,6 @@ arch:
 init: false
 discovery:
   - wyoming
-# The Supervisor restarts the app if the server stops answering.
-watchdog: tcp://[HOST]:[PORT:10205]
 options:
   voice: en-us+klatt5
   languages:

@@ -60,7 +60,9 @@ class EspeakEventHandler(AsyncEventHandler):
 
         if not text:
             # Nothing to say: a valid, empty stream.
-            await self.write_event(AudioStart(rate=SILENCE_RATE, width=SILENCE_WIDTH, channels=SILENCE_CHANNELS).event())
+            await self.write_event(
+                AudioStart(rate=SILENCE_RATE, width=SILENCE_WIDTH, channels=SILENCE_CHANNELS).event()
+            )
             await self.write_event(AudioStop().event())
             return True
 

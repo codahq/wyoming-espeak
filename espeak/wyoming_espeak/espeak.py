@@ -9,6 +9,7 @@ import os
 import re
 import tempfile
 from dataclasses import dataclass
+from pathlib import Path
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -35,7 +36,7 @@ async def _run(*args: str) -> str:
     )
     try:
         out, err = await asyncio.wait_for(proc.communicate(), TIMEOUT)
-    except asyncio.TimeoutError:
+    except TimeoutError:
         proc.kill()
         await proc.wait()
         raise RuntimeError(f"espeak-ng took longer than {TIMEOUT:.0f} s") from None
@@ -85,8 +86,8 @@ async def synthesize(text: str, voice: str, settings: Settings) -> bytes:
             "-w", path,
             "--", text,
         )
-        with open(path, "rb") as wav:
-            return wav.read()
+        # Read off the event loop so a slow disk can't stall other requests.
+        return await asyncio.to_thread(Path(path).read_bytes)
     finally:
         with contextlib.suppress(OSError):
             os.unlink(path)

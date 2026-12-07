@@ -16,6 +16,10 @@ ENV PYTHONPATH=/usr/src \
 COPY rootfs /
 RUN chmod a+x /etc/s6-overlay/s6-rc.d/*/run
 
+# Lets the Supervisor restart the app if the server stops accepting connections.
+HEALTHCHECK --start-period=30s --interval=60s --timeout=5s --retries=3 \
+    CMD python3 -c "import socket; socket.create_connection(('127.0.0.1', 10205), 3).close()" || exit 1
+
 LABEL \
     org.opencontainers.image.title="Home Assistant App: eSpeak" \
     org.opencontainers.image.description="Text-to-speech with eSpeak NG" \

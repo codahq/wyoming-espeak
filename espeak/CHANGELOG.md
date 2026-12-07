@@ -5,7 +5,8 @@
 - Only voices the server advertises (plus the configured default) are accepted; unknown voices fall back to the default.
 - Text capped at 2,000 characters, at most two synthesis processes at once, and a 30-second timeout per phrase.
 - Empty text returns an empty audio stream instead of an error.
-- Supervisor watchdog, option descriptions, documentation, icon and logo.
+- Docker health check, so the Supervisor restarts the app if the server stops answering.
+- Option descriptions, documentation, icon and logo.
 
 ## 0.2.0
 

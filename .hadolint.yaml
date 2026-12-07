@@ -1,4 +1,5 @@
 # Packages come from the pinned Alpine base release; pinning each one breaks every base bump.
 ignored:
+  - DL3006  # FROM ${BUILD_FROM}: the ARG default is a pinned tag, and the HA builder overrides it
   - DL3018  # pin versions in apk add
   - DL3013  # pin versions in pip install (wyoming is range-pinned)
