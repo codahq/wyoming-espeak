@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Regional voices (such as `en-us-nyc`) are listed under the language they belong to (`en-us`) instead of as a language of their own.
+
 ## 0.4.0
 
 - Per-request volume: a `speaker` of `amplitude=N` (0–200) overrides the app's amplitude for that phrase.

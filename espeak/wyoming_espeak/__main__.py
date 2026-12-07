@@ -21,13 +21,21 @@ ESPEAK_ATTRIBUTION = Attribution(name="eSpeak NG", url="https://github.com/espea
 
 
 async def build_info(languages: list[str]) -> Info:
-    """Every language voice, plus every <language>+<variant> combination for the chosen languages."""
+    """Every language voice, plus every <language>+<variant> combination for the chosen languages.
+
+    Voices are tagged with the configured language they matched, so regional voices such as
+    en-us-nyc are listed under en-us instead of as a language of their own.
+    """
     installed = await list_languages()
     variants = await list_variants()
     voices = []
     for code, name in installed:
-        if languages and not any(code == lang or code.startswith(f"{lang}-") for lang in languages):
-            continue
+        if languages:
+            matched = next((lang for lang in languages if code == lang or code.startswith(f"{lang}-")), None)
+            if matched is None:
+                continue
+        else:
+            matched = code
         voices.append(
             TtsVoice(
                 name=code,
@@ -35,7 +43,7 @@ async def build_info(languages: list[str]) -> Info:
                 attribution=ESPEAK_ATTRIBUTION,
                 installed=True,
                 version=None,
-                languages=[code],
+                languages=[matched],
             )
         )
         for variant in variants:
@@ -46,7 +54,7 @@ async def build_info(languages: list[str]) -> Info:
                     attribution=ESPEAK_ATTRIBUTION,
                     installed=True,
                     version=None,
-                    languages=[code],
+                    languages=[matched],
                 )
             )
     _LOGGER.info("Advertising %d voices (%d variants)", len(voices), len(variants))
